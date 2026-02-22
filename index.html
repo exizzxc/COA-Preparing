@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IT Quiz Pro</title>
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --primary-hover: #357abd;
+            --bg-color: #f0f4f8;
+            --card-bg: #ffffff;
+            --text-main: #333333;
+            --text-muted: #666666;
+            --correct-bg: #d4edda;
+            --correct-border: #c3e6cb;
+            --correct-text: #155724;
+            --wrong-bg: #f8d7da;
+            --wrong-border: #f5c6cb;
+            --wrong-text: #721c24;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .app-container {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            width: 100%;
+            max-width: 700px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .screen {
+            display: none;
+            padding: 2.5rem;
+        }
+        .screen.active {
+            display: block;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .quiz-header {
+            margin-bottom: 2rem;
+        }
+        
+        .progress-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: var(--text-muted);
+            font-size: 1rem;
+        }
+
+        .score-stats {
+            display: flex;
+            gap: 15px;
+            background: #f8f9fa;
+            padding: 5px 12px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+        .stat-correct { color: var(--correct-text); }
+        .stat-wrong { color: var(--wrong-text); }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background-color: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: var(--primary-color);
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        h2 {
+            margin-top: 0;
+            font-size: 1.4rem;
+            line-height: 1.5;
+        }
+
+        .options-list {
+            list-style-type: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .options-list li {
+            font-size: 1.1rem;
+            margin: 0.8rem 0;
+            padding: 15px 20px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background-color: #fafbfc;
+        }
+
+        .options-list li:hover {
+            border-color: var(--primary-color);
+            background-color: #f0f7ff;
+            transform: translateX(5px);
+        }
+
+        .options-list li.selected {
+            border-color: var(--primary-color);
+            background-color: #e6f2ff;
+        }
+
+        .options-list li.correct {
+            background-color: var(--correct-bg);
+            border-color: var(--correct-border);
+            color: var(--correct-text);
+        }
+        .options-list li.wrong {
+            background-color: var(--wrong-bg);
+            border-color: var(--wrong-border);
+            color: var(--wrong-text);
+        }
+        .options-list li.disabled {
+            pointer-events: none;
+        }
+
+        .btn {
+            background-color: var(--primary-color);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 15px 24px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: background-color 0.2s;
+            margin-top: 1rem;
+        }
+
+        .btn:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn:disabled {
+            background-color: #cbd5e1;
+            cursor: not-allowed;
+        }
+
+        .center-content {
+            text-align: center;
+        }
+        .center-content p {
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+        }
+        .score-text {
+            font-size: 3rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin: 1rem 0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <div id="start-screen" class="screen active center-content">
+        <h2>COA FULL BASE</h2>
+        <p>Prepare to the exam properly nigga</p>
+        <button class="btn" id="start-btn">START</button>
+    </div>
+
+    <div id="quiz-screen" class="screen">
+        <div class="quiz-header">
+            <div class="progress-container">
+                <span id="question-counter">Вопрос 1 из ?</span>
+                <div class="score-stats">
+                    <span class="stat-correct" id="correct-count">✔ 0</span>
+                    <span class="stat-wrong" id="wrong-count">✖ 0</span>
+                </div>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill"></div>
+            </div>
+        </div>
+        
+        <h2 id="question-text">Загрузка...</h2>
+        <ul class="options-list" id="options-list"></ul>
+        
+        <button class="btn" id="submit-btn" disabled>Выбрать ответ</button>
+    </div>
+
+    <div id="result-screen" class="screen center-content">
+        <h2>Тест завершен!</h2>
+        <div class="score-text" id="final-score">0 / 0</div>
+        <p id="result-message">Отличная работа!</p>
+        <button class="btn" onclick="location.reload()">Пройти еще раз</button>
+    </div>
+
+</div>
+
+<script>
+    const rawText = `
+A company is deploying both thin and thick client computers. Which configuration step will a technician need to do on the thin clients that will most likely not be done on the thick clients?
+A) Connect the computer to the LAN.
+B) Connect the computer to the application server.
+C) Install additional RAM.
+D) Install local applications.
+ANSWER: B
+A company is setting up one new laser printer on every floor. What type of server will store the print jobs in a queue and then spool them to the device when it is ready?
+A) FTP server
+B) proxy server
+C) web server
+D) print server
+ANSWER: D
+A computer can access devices on the same network but cannot access devices on other networks. What is the probable cause of this problem?
+A) The cable is not connected properly to the NIC.
+B) The computer has an invalid default gateway address.
+C) The computer has an invalid IP address.
+D) The computer has an incorrect subnet mask.
+ANSWER: B
+A customer comes into a computer parts and service store. The customer is looking for a device to provide secure access to the central server room using a retinal scan. What device should the store owner recommend to accomplish the required task?
+A) biometric scanner
+B) keyboard
+C) NFC device
+D) flatbed scanner
+ANSWER: A
+A customer comes into a computer parts and service store. The customer is looking for a device to manually input text for a new networking textbook that the customer is writing. What device should the store owner recommend to accomplish the required task?
+A) biometric scanner
+B) NFC device
+C) flatbed scanner
+D) keyboard
+ANSWER: D
+A customer comes into a computer parts and service store. The customer is looking for a device to allow users to tap and pay for their purchases. What device should the store owner recommend to accomplish the required task?
+A) NFC device
+B) joystick or gamepad
+C) projector
+D) magstripe reader
+ANSWER: A
+A customer comes into a computer parts and service store. The customer is looking for a device to help when repairing an airplane and that will allow the customer to see and interact with the repair manual at the same time. What device should the store owner recommend to accomplish the required task?
+A) biometric scanner
+B) keyboard
+C) AR headset
+D) NFC device
+ANSWER: C
+A customer comes into a computer parts and service store. The customer is looking for a device to train pilots how to land and take off in a computer simulation environment. What device should the store owner recommend to accomplish the required task?
+A) projector
+B) joystick or gamepad
+C) magstripe reader
+D) AR headset
+ANSWER: B
+A customer comes into a computer parts and service store. The customer is looking for a device to help a person with accessibility issues input instructions into a laptop by using a pen. What device should the store owner recommend to accomplish the required task?
+A) stylus
+B) biometric scanner
+C) keyboard
+D) NFC device
+ANSWER: A
+A customer comes into a computer parts and service store. The customer is looking for a device to display a promotional presentation to a large audience at a conference. What device should the store owner recommend to accomplish the required task?
+A) joystick or gamepad
+B) magstripe reader
+C) projector
+D) AR headset
+ANSWER: C
+A customer comes into a computer parts and service store. The customer is looking for a device to allow secure access to the main doors of the company by swiping an ID card. What device should the store owner recommend to accomplish the required task?
+A) magstripe reader
+B) biometric scanner
+C) keyboard
+D) NFC device
+ANSWER: A
+A customer comes into a computer parts and service store. The customer is looking for a device to allow secure access to the main doors of the company by swiping an ID card. What device should the store owner recommend to accomplish the required task?
+A) joystick or gamepad
+B) projector
+C) AR headset
+D) magstripe reader
+ANSWER: D
+A customer has a computer for a home business, but wants to have another computer as a web server. What would be the best solution for the customer to share the monitor, mouse, and keyboard between the two computers?
+A) KVM switch
+B) access point
+C) multipurpose device
+D) network switch
+E) USB hub
+ANSWER: A
+A customer needs additional storage space on an older computer. What will the technician look at in the computer to determine if an additional hard drive can be added?
+A) an available PATA/SATA connection
+B) the heat that is generated and air flow requirements
+C) BIOS version
+D) an open PCI/PCIe expansion slot
+E) adequate RAM
+ANSWER: A
+A network technician is setting up a web server for a small company. The company has obtained a domain name company-a.com from a domain registry service. The new web server is accessible through the IP address matching the domain. However, when the technician types company-a.com in the web browser, an error message displays saying that “The connection has timed out”. What is the problem?
+A) The domain name resolution failed.
+B) The DHCP server is down.
+C) The URL needs to be http://company-a.com.
+D) A web page named home.html is required to be created first.
+ANSWER: A
+A network technician is setting up a web server for a small company. The company has obtained a domain name companyX.com from a domain registry service. The web server must provide secure communication through SSL/TLS technology. When the technician enters companyX.com in the web browser, the unsecured part of the website is displayed. What should the technician do to make the web browser display the secure content of the web server?
+A) Ensure that the domain name is successfully resolved.
+B) Use http://companyX.com as the URL.
+C) Use https://companyX.com as the URL.
+D) Use http://companyX.com::443 as the URL.
+ANSWER: C
+A network technician is setting up a wireless access point in the front office of a small company. The technician needs to disable an option on the access point that would allow devices to dynamically add themselves to the network without configuration. Which technology should the technician disable?
+A) MAC filtering
+B) port forwarding
+C) NAT
+D) UPnP
+ANSWER: D
+A small company connects data acquisition equipment to the serial port of a computer. The equipment user has reported that not all data is being received by the computer. A technician wants to check the serial communication between the equipment and the computer. Which tool can the technician use to troubleshoot the serial communication?
+A) tone generator and probe
+B) multimeter
+C) cable tester
+D) loopback plug
+ANSWER: D
+A small company is upgrading its phone system with IP phones. These phones can be used just by plugging into a network port in the offices. Which technology would support the IP phones?
+A) NFC
+B) UPnP
+C) wireless power transfer
+D) Power over Ethernet
+ANSWER: D
+A student is looking to add memory in order to speed up a tower computer. Which type of memory module should the student be looking for?
+A) DIMM
+B) DIP
+C) SIMM
+D) SODIMM
+ANSWER: A
+A student is looking to add memory in order to speed up a tower computer. Which type of memory module should the student be looking for?
+A) DIMM
+B) DIP
+C) SIMM
+D) SODIMM
+ANSWER: A
+A technician is asked to configure a laptop for LoJack. What will the technician have to do to accomplish this task?
+A) Attach a physical cable through a special hardware loop that is part of the computer case.
+B) Install antimalware software.
+C) Perform special steps on the hard drive using the Disk Management tool.
+D) Enable it in BIOS.
+ANSWER: D
+A technician is building a thick client workstation that would be used to run a database and wants to ensure the best protection against errors. What type of memory would be best suited for this?
+A) RDRAM
+B) ECC
+C) DDR3
+D) DDR2
+ANSWER: B
+A technician is installing a new high-end video adapter card into an expansion slot on a motherboard. What may be needed to operate this video adapter card?
+A) 24-pin ATX power connector
+B) PCI expansion slot
+C) Two 8-pin power connectors
+D) PCIe x 8 expansion slot
+ANSWER: C
+A technician is installing memory into a computer and notices that there are two black memory slots and two blue memory slots. Which memory technology does this motherboard use?
+A) ECC
+B) parity
+C) dual channel
+D) DDR4
+ANSWER: C
+A technician is researching how to troubleshoot a computer that reboots randomly. The research suggests that the technician should check the computer for distended capacitors. Where should the technician look for these?
+A) under the CPU
+B) on the motherboard
+C) on the memory module
+D) within the power supply
+ANSWER: B
+A technician is setting up a server that requires two connections between the client and the server, one for commands and replies, the other for the actual transfer of files. What type of server will accomplish this task?
+A) web server
+B) proxy server
+C) print server
+D) FTP server
+ANSWER: D
+A technician is setting up an environment where popular and frequently accessed web pages are stored locally on the internal network. What type of server will accomplish this task?
+A) FTP server
+B) web server
+C) proxy server
+D) print server
+ANSWER: C
+A technician looks at a motherboard and sees a 24-pin connector. What component would connect to the motherboard through the use of this 24-pin connector?
+A) power supply
+B) video card
+C) PATA optical drive
+D) SATA drive
+E) floppy drive
+ANSWER: A
+A technician needs to add a new wireless device to a small WLAN. The WLAN is a mixture of old and newer 802.11b and 802.11g devices. What choice for the new device would provide the most interoperability for present and future growth?
+A) Add a new 802.11n device.
+B) Add a new 802.11g device.
+C) Add a new 802.11a device.
+D) Add a new 802.11b device.
+ANSWER: A
+A technician needs to purchase a storage drive that both connects directly to the PCIe bus and provides reliability. Which type of storage device would best meet these requirements?
+A) tape drive
+B) 2.5″ SSD
+C) NVMe M.2
+D) 2.5″ HDD
+ANSWER: C
+A user is building a new computer system. Why would the user select a straight-through cable?
+A) to install an EEPROM
+B) to diminish any electrostatic charge
+C) to connect a device to a wired network
+D) to attach an external HD
+ANSWER: C
+A user is building a new computer system. Why would the user select a 24-pin connector?
+A) to replace a heatsink
+B) to diminish any electrostatic charge
+C) to attach power to the motherboard
+D) to attach an external HD
+ANSWER: C
+A user is building a new computer system. Why would the user select a DDR3?
+A) to diminish any electrostatic charge
+B) to attach a laser printer
+C) to install a memory module
+D) to attach a VR headset
+ANSWER: C
+A user is building a new computer system. Why would the user select a DDR4?
+A) to attach an external HD
+B) to attach a laser printer
+C) to configure a gaming console
+D) to install a memory module
+ANSWER: D
+A user is building a new computer system. Why would the user select a DVI to VGA adaptor?
+A) to connect a Bluetooth device
+B) to attach a laser printer
+C) to attach a VR headset
+D) to attach to an analog monitor
+ANSWER: D
+A user is building a new computer system. Why would the user select a PCIe x16 expansion slot?
+A) to install a GRU
+B) to install a video card
+C) to attach a laser printer
+D) to attach a VR headset
+ANSWER: B
+A user is building a new computer system. Why would the user select an RG-6 cable?
+A) to install a GRU
+B) to replace cable TV cabling
+C) to attach a laser printer
+D) to attach a VR headset
+ANSWER: B
+A user is building a new computer system. Why would the user select external screws?
+A) to attach an external HD
+B) to configure a gaming console
+C) to install a power supply into a PC tower case
+D) to diminish any electrostatic charge
+ANSWER: C
+A user is building a new computer system. Why would the user select three hard drives?
+A) to share input devices between two monitors
+B) to configure a RAID
+C) to attach a laser printer
+D) to attach a VR headset
+ANSWER: B
+A user is building a new computer system. Why would the user select two hard drives?
+A) to share input devices between two monitors
+B) to attach a laser printer
+C) to configure a RAID
+D) to attach a VR headset
+ANSWER: C
+A user is setting up a home wireless network. Which type of device must the user have in order to establish the wireless network and provide access to the internet for multiple home devices?
+A) patch panel
+B) switch
+C) hub
+D) wireless router
+ANSWER: D
+An administrator is setting up a framework to support access control on a network device. What type of server is able to control those who are permitted to access a network and track what actions they perform while accessing the network?
+A) web server
+B) DHCP
+C) FTP server
+D) authentication server
+ANSWER: D
+From which type of data storage does the CPU load information for processing during normal operation?
+A) ROM
+B) RAM
+C) SSD
+D) hard drive
+ANSWER: B
+Hard drives in a grocery warehouse keep failing because of vibrations in the warehouse environment. What would be a possible solution for this high failure rate?
+A) Install each computer in a specialized high airflow case.
+B) Install an SSD drive in each computer.
+C) Install an antistatic mat under each computer.
+D) Install a more powerful power supply in each computer.
+ANSWER: B
+How is a power supply commonly attached to a tower case?
+A) standoffs
+B) screws
+C) restraining strap
+D) retention bar
+ANSWER: B
+The current IP configuration of a small company is done manually and is time-consuming. Because of increased network growth, a technician needs a simpler way for IP configuration of workstations. Which service would simplify the workstation IP configuration task?
+A) DIPS
+B) ICMP
+C) APIPA
+D) DHCP
+ANSWER: D
+What characteristic best describes a biometric scanner?
+A) an input device that digitizes an image by placing the document on a flat glass surface and scanning from underneath
+B) an input device for playing games and flight simulation applications
+C) the first type of input device used to navigate the graphical user interface
+D) an input device often used to provide secure access to locations or devices by using voice, facial, or fingerprint recognition
+ANSWER: D
+What characteristic best describes a flatbed scanner?
+A) an input device for playing games and flight simulation applications
+B) a device that allows the use of one set of keyboard, mouse, and monitor to control multiple computers
+C) an input device that digitizes an image by placing the document on a flat glass surface and scanning from underneath
+D) the first type of input device used to navigate the graphical user interface
+ANSWER: C
+What characteristic best describes a joystick?
+A) an input device for playing games and flight simulation applications
+B) an output device used to present information from a laptop onto a screen
+C) an output device that uses LED, LCD, or OLED technology
+D) a head-mounted device that superimposes images and audio over a real world image and can provide users immediate access to information about their real surroundings
+ANSWER: A
+What characteristic best describes a keyboard?
+A) an input device that provides verification of package delivery by digitizing a written name
+B) the first type of input device used for creating documents and emails
+C) a head-mounted device that superimposes images and audio over a real world image and can provide users immediate access to information about their real surroundings
+D) an output device used to present information from a laptop onto a screen
+ANSWER: B
+What characteristic best describes a KVM switch?
+A) an input device often used to provide secure access to locations or devices by using voice, facial, or fingerprint recognition
+B) an input device allowing users to pay for a product by tapping their credit card or smartphone on another device
+C) an input device that reads barcodes affixed to most retail products
+D) a device that allows the use of one set of keyboard, mouse, and monitor to control multiple computers
+ANSWER: D
+What characteristic best describes a magstripe reader?
+A) an input device that provides verification of package delivery by digitizing a written name
+B) a head-mounted device that superimposes images and audio over a real world image and can provide users immediate access to information about their real surroundings
+C) an input device that reads encoded information from the back of plastic cards
+D) an output device used to present information from a laptop onto a screen
+ANSWER: C
+What characteristic best describes a monitor?
+A) an output device used to present information from a laptop onto a screen
+B) a head-mounted device that superimposes images and audio over a real world image and can provide users immediate access to information about their real surroundings
+C) an output device that uses LED, LCD, or OLED technology
+D) a head-mounted device that provides head-motion and eye-tracking sensors and displays three-dimensional images
+ANSWER: C
+What characteristic best describes a projector?
+A) an input device allowing users to pay for a product by tapping their credit card or smartphone on another device
+B) an input device that reads barcodes affixed to most retail products
+C) an input device that reads encoded information from the back of plastic cards
+D) an output device used to present information from a laptop onto a screen
+ANSWER: D
+What characteristic best describes a signature pad?
+A) a head-mounted device that superimposes images and audio over a real world image and can provide users immediate access to information about their real surroundings
+B) an output device used to present information from a laptop onto a screen
+C) an input device that provides verification of package delivery by digitizing a written name
+D) an output device that uses LED, LCD, or OLED technology
+ANSWER: C
+What characteristic best describes a touch screen?
+A) an input device often used to provide secure access to locations or devices by using voice, facial, or fingerprint recognition
+B) an input device allowing users to pay for a product by tapping their credit card or smartphone on another device
+C) an input device that reads barcodes affixed to most retail products
+D) an input device that recognizes touch and pressure as instructions
+ANSWER: D
+What characteristic best describes a VR headset?
+A) a head-mounted device that provides head-motion and eye-tracking sensors and displays three-dimensional images
+B) an output device that uses LED, LCD, or OLED technology
+C) an output device used to present information from a laptop onto a screen
+D) a head-mounted device that superimposes images and audio over a real world image and can provide users immediate access to information about their real surroundings
+ANSWER: A
+What characteristic best describes an AR headset?
+A) a head-mounted device that superimposes images and audio over a real world image and can provide users immediate access to information about their real surroundings
+B) an output device that uses LED, LCD, or OLED technology
+C) a head-mounted device that provides head-motion and eye-tracking sensors and displays three-dimensional images
+D) an output device used to present information from a laptop onto a screen
+ANSWER: A
+What is an active cooling solution for a PC?
+A) Add a heatsink to the CPU.
+B) Reduce the speed of the CPU.
+C) Use a painted computer case.
+D) Add an additional case fan.
+ANSWER: D
+What is an active cooling solution for a PC?
+A) Add a heatsink to the CPU.
+B) Reduce the speed of the CPU.
+C) Use a painted computer case.
+D) Add an additional case fan.
+ANSWER: D
+What is the fastest type of memory technology?
+A) Quadruple channel
+B) SODIMM
+C) Double channel
+D) SRAM
+ANSWER: D
+What type of connector is used to connect an analog modem to a telephone line socket?
+A) BNC
+B) RJ-11
+C) ST
+D) RJ-45
+ANSWER: B
+When a new PC is being built, which component has the most influence when selecting the case and power supply?
+A) hard disk type
+B) motherboard
+C) RAM module
+D) sound card
+E) video card
+ANSWER: B
+When a new PC is being built, which component has the most influence when selecting the case and power supply?
+A) hard disk type
+B) motherboard
+C) RAM module
+D) sound card
+E) video card
+ANSWER: B
+Where would a technician use an RG-6 cable?
+A) when connecting a display to a PC
+B) when attaching a PC to a LAN
+C) when replacing cable TV cabling
+D) when attaching an external hard drive
+ANSWER: C
+Which adapter would a technician install in a desktop computer to enable a video signal to be recorded from a video recorder to the computer hard drive?
+A) video capture card
+B) video adapter
+C) TV tuner card
+D) network interface card
+ANSWER: A
+Which characteristic describes a DIP?
+A) an individual memory chip that has dual rows of pins used to attach it to the motherboard
+B) chips that require constant power to function and are often used for cache memory
+C) chips that run at clock speeds of 800 MHz and have a connector with 240 pins
+D) chips whose contents can be “flashed” for deletion and are often used to store BIOS
+ANSWER: A
+Which characteristic describes DDR3 SDRAM?
+A) chips that run at clock speeds of 800 MHz and have a connector with 240 pins
+B) an individual memory chip that has dual rows of pins used to attach it to the motherboard
+C) a small circuit board that holds several memory chips and has a 30- or 72-pin configuration
+D) chips specifically designed for video graphics that are used in conjunction with a dedicated GPU
+ANSWER: A
+Which characteristic describes ECC memory?
+A) chips specifically designed for video graphics that are used in conjunction with a dedicated GPU
+B) chips that can detect multiple bit errors and correct single bit errors in memory
+C) an individual memory chip that has dual rows of pins used to attach it to the motherboard
+D) chips that run at clock speeds of 800 MHz and have a connector with 240 pins
+ANSWER: B
+Which characteristic describes EPROM?
+A) chips that run at clock speeds of 800 MHz and have a connector with 240 pins
+B) chips specifically designed for video graphics that are used in conjunction with a dedicated GPU
+C) chips that require constant power to function and are often used for cache memory
+D) a chip that is nonvolatile and can be erased by exposing it to strong ultraviolet light
+ANSWER: D
+Which characteristic describes EPROM?
+A) SRAM that is internal and integrated into the CPU
+B) a smaller, more condensed memory module that provides random access data storage, ideal for use in laptops, printers, and other devices where conserving space is desirable
+C) a chip that is nonvolatile and can be erased by exposing it to strong ultraviolet light
+D) a small circuit board that holds several memory chips and has a 30- or 72-pin configuration
+ANSWER: C
+Which characteristic describes EPROM?
+A) SRAM that is internal and integrated into the CPU
+B) a smaller, more condensed memory module that provides random access data storage, ideal for use in laptops, printers, and other devices where conserving space is desirable
+C) a chip that is nonvolatile and can be erased by exposing it to strong ultraviolet light
+D) a small circuit board that holds several memory chips and has a 30- or 72-pin configuration
+ANSWER: C
+Which characteristic describes GDDR SDRAM?
+A) chips that require constant power to function and are often used for cache memory
+B) chips that run at clock speeds of 800 MHz and have a connector with 240 pins
+C) chips whose contents can be “flashed” for deletion and are often used to store BIOS
+D) chips specifically designed for video graphics that are used in conjunction with a dedicated GPU
+ANSWER: D
+Which characteristic describes PROM?
+A) chips that run at clock speeds of 800 MHz and have a connector with 240 pins
+B) chips specifically designed for video graphics that are used in conjunction with a dedicated GPU
+C) chips that require constant power to function and are often used for cache memory
+D) chips that are manufactured blank and then can be programmed once by a PROM programmer
+ANSWER: D
+Which characteristic describes ROM?
+A) chips that run at clock speeds of 800 MHz and have a connector with 240 pins
+B) chips specifically designed for video graphics that are used in conjunction with a dedicated GPU
+C) chips that require constant power to function and are often used for cache memory
+D) a chip that cannot be erased or rewritten and is now obsolete
+ANSWER: D
+Which component controls the communications and interactions between the CPU and other components on the motherboard?
+A) CMOS
+B) BIOS
+C) chipset
+D) RAM
+ANSWER: C
+Which is the compressed format of the IPv6 address 2001:0db8:0000:0000:0ab8:0001:0000:1000?
+A) 2001:db8:1::ab8:0:1
+B) 2001:db8::a0b0:8:1
+C) 2001:db8:0:1::8:1
+D) 2001:db8::ab8:1:0:1000
+ANSWER: D
+Which is the compressed format of the IPv6 address 2002:0042:0010:c400:0000:0000:0000:0909?
+A) 2002:4200::25:1090:0:99
+B) 2002:42::25:1090:0:99
+C) 2002:420:c4:1008:25:190::990
+D) 2002:42:10:c400::909
+ANSWER: D
+Which is the compressed format of the IPv6 address fe80:0000:0000:0000:0220:0b3f:f0e0:0029?
+A) fe80:9ea:0:2200::fe0:290
+B) fe80::220:b3f:f0e0:29
+C) fe80:9ea0::2020:0:bf:e0:9290
+D) fe80:9ea0::2020::bf:e0:9290
+ANSWER: B
+Which statement describes a characteristic of GDDR Synchronous Dynamic RAM?
+A) It is used in conjunction with a dedicated GPU.
+B) It has a low power consumption and is used for cache memory.
+C) It processes massive amounts of data at the fastest speeds.
+D) It is used for main memory.
+ANSWER: A
+Which statement describes a characteristic of SRAM in a PC?
+A) It has the highest power consumption.
+B) It is used for cache memory.
+C) It has a connector with 240 pins.
+D) It is used as main RAM in a PC.
+ANSWER: B
+Which statement describes a feature of SDRAM?
+A) It is able to support two writes and two reads per CPU clock cycle.
+B) It requires constant power to function.
+C) Its connector always has 240 pins.
+D) It can process overlapping instructions in parallel.
+ANSWER: D
+Which storage devices use a magnetic medium for storing data?
+A) compact disk drive
+B) solid state drive
+C) blue-ray disk drive
+D) hard disk drive
+ANSWER: D
+Which tool can protect computer components from the effects of ESD?
+A) antistatic wrist strap
+B) surge suppressor
+C) SPS
+D) UPS
+ANSWER: A
+Which type of device would be used on a laptop to verify the identity of a user?
+A) a MIDI device
+B) a biometric identification device
+C) a digitizer
+D) a touch screen
+ANSWER: B
+Which type of drive is typically installed in a 5.25 inch (13.34 cm) bay?
+A) hard drive
+B) SSD
+C) optical drive
+D) flash drive
+ANSWER: C
+Which type of interface was originally developed for high-definition televisions and is also popular to use with computers to connect audio and video devices?
+A) HDMI
+B) FireWire
+C) DVI
+D) VGA
+E) USB
+ANSWER: A
+Which type of interface was originally developed for high-definition televisions and is also popular to use with computers to connect audio and video devices?
+A) HDMI
+B) FireWire
+C) DVI
+D) VGA
+E) USB
+ANSWER: A
+Which type of memory is primarily used as cache memory?
+A) SRAM
+B) RAM
+C) DRAM
+D) ROM
+ANSWER: A
+Which type of motherboard expansion slot has four types ranging from x1 to x16 with each type having a different length of expansion slot?
+A) AGP
+B) PCI
+C) SATA
+D) PCIe
+ANSWER: D
+Which type of motherboard expansion slot sends data one bit at a time over a serial bus?
+A) PCIe
+B) PCI
+C) RAM
+D) PATA
+ANSWER: A
+Which unit of measurement is used to indicate the hard drive speed?
+A) pages per minute
+B) revolutions per minute
+C) clusters per minute
+D) gigabytes
+ANSWER: B
+Why is it important to ground both computers and network devices?
+A) to facilitate the flow of current from the power supply to the computer case
+B) to provide a path of least resistance for stray current
+C) to ensure that both the power supplied and the power used is in sync with the ground voltage
+D) to ensure that the power supply is limited to an output of 110V DC
+ANSWER: B
+A freelance reporter wishes to use a service that allows files to be accessed at any time from any device. Whenever the reporter starts the laptop and connects to the internet, the files stored on the laptop must be synchronized with the service automatically. Which solution will meet the requirements?
+A) Office 365
+B) Exchange Online
+C) Virtual desktop infrastructure
+D) Dropbox
+ANSWER: D
+A Linux PC user notices that the PC freezes on startup and exhibits kernel panic where there is a stop screen. What is a possible cause for the issue?
+A) A driver has become corrupted.
+B) Deja Dup has been turned off in the system.
+C) LILO has been deleted.
+D) GRUB has been corrupted.
+ANSWER: A
+A small college wishes to deploy a learning management system (LMS) and is looking for a hosted solution. Which type of cloud-based solution would help the college to achieve the goal?
+A) Virtual application stream
+B) Dropbox
+C) Virtual desktop infrastructure
+D) Office 365
+ANSWER: A
+A software company has groups of developers located in different cities around the world. The company is using a cloud-based development environment so that all developers can access the same software development tools. Which cloud service is used by the company?
+A) ITaaS
+B) IaaS
+C) SaaS
+D) PaaS
+ANSWER: D
+A support technician wants to upgrade a system to Windows 10 but is unsure whether the hardware and software on the existing system are compatible. What tool or utility would be the best choice for the user?
+A) Windows Easy Transfer
+B) Cortana Virtual Assistant
+C) Get Windows 10 app
+D) User State Migration Tool
+ANSWER: C
+A technician is attempting to diagnose and rectify a common boot problem on a Windows 10 installation. Which Windows 10 advanced recovery option should the technician use?
+A) Startup Repair
+B) Reset
+C) System Image Recovery
+D) System Restore
+ANSWER: A
+A technician is troubleshooting a laptop with an unresponsive touchscreen. What could be the probable cause?
+A) The DC jack is not grounded or is loose.
+B) The battery is not seated properly.
+C) The digitizer is faulty.
+D) The screen is dirty.
+ANSWER: D
+A technician is troubleshooting a Windows 10 PC with a frozen Internet Explorer window. Which command can the technician run, as an administrator, to terminate the Internet Explorer process?
+A) taskkill /pid iexplorer.exe
+B) taskkill /f /im explorer.exe
+C) taskkill /fi iexplorer.exe
+D) taskkill /f /im iexplorer.exe
+ANSWER: D
+A training company offers many application courses based on Windows. The company is looking for a solution to provide a hands-on learning and practice environment to remote learners. The goal is to provide a uniform learning environment to all users. Which cloud-based solution would help the company to achieve the goal?
+A) Office 365
+B) Google Drive
+C) Virtual application stream
+D) Virtual desktop infrastructure
+ANSWER: D
+A user is installing a local laser printer and receives an “Access Denied” message. What is the problem?
+A) The user account does not have administrative privileges.
+B) The printer is powered off.
+C) The printer cable connection is loose.
+D) The printer is installed on the wrong port.
+ANSWER: A
+A user is troubleshooting a connectivity issue from the PC to a web server and wants to see a list of the traffic stops between the PC and the web server. What is the best Windows command to select to do the job?
+A) Bootrec
+B) Diskpart
+C) Recover
+D) Tracert
+E) Tasklist
+ANSWER: D
+A user tries to install an application on a Windows 10 Pro PC but it fails. The user tries to uninstall the application but it fails to uninstall. What option can be used to address this issue without loss of data or applications?
+A) Use Advanced Start-up
+B) Use Restore Point
+C) Uninstall and reinstall the device using Device Manager
+D) Restart the Windows Update services
+ANSWER: B
+An administrator is re-imaging a large number of macOS machines. What built-in tool or command can be used to remotely boot the computers?
+A) mstsc
+B) Finder
+C) NetBoot
+D) Time Machine
+ANSWER: C
+Android apps sometimes require extra privileges. How do Android apps run to manage this securely?
+A) Through a proxy service
+B) In a walled garden
+C) In guest mode
+D) In a sandbox
+ANSWER: D
+How can the life of a thermal printer be extended?
+A) Wipe the outside of the printer with a damp cloth.
+B) Clean the inside of the printer with a vacuum cleaner with a HEPA filter.
+C) Clean the heating element regularly with isopropyl alcohol.
+D) Keep the paper dry in a low humidity environment.
+ANSWER: C
+How does virtualization help with disaster recovery within a data center?
+A) Support of live migration
+B) Guarantee of power
+C) Improvement of business practices
+D) Supply of consistent air flow
+ANSWER: A
+In laser printing, what is the name of the process of applying toner to the latent image on the drum?
+A) Charging
+B) Fusing
+C) Developing
+D) Transferring
+ANSWER: C
+What are two cables that are used to connect a computer to a printer?
+A) PS/2, serial
+B) Serial, FireWire
+C) FireWire, eSATA
+D) eSATA, HDMI
+E) HDMI, PS/2
+ANSWER: B
+What corrective action would a technician take in response to a print spooler error?
+A) Clean the printer
+B) Reboot the printer
+C) Restart the print spooler
+D) Update the printer driver
+ANSWER: C
+What could be used in conjunction with a laptop in order to read flash media?
+A) M.2 card
+B) SSD
+C) Card reader
+D) SO-DIMM
+ANSWER: C
+What feature of an operating system allows it to support two or more CPUs?
+A) Multitasking
+B) Multiprocessing
+C) Multiuser support
+D) Multithreading
+ANSWER: B
+What is a characteristic of global and per-document options in print settings?
+A) Global options take precedence over per-document options.
+B) It is not possible to configure per-document options.
+C) Per-document options override global options.
+D) It is not possible to configure global options.
+ANSWER: C
+What is a characteristic of thermal inkjet nozzles?
+A) The vibration of the crystal controls the flow of ink.
+B) The heat creates a bubble of steam in the chamber.
+C) Heat is applied to the ink reservoir of each nozzle.
+D) A charge is applied to the printhead.
+ANSWER: B
+What is a design consideration for mobile CPUs used in laptops compared with desktop CPUs?
+A) They require smaller cooling mechanisms than desktops do.
+B) They operate at higher clock speeds than desktops do.
+C) They consume more power than desktops do.
+D) They are interchangeable with desktop CPUs.
+ANSWER: A
+What is a good source for safely downloading Android apps?
+A) The Apple App Store
+B) Freeware sites
+C) iTunes
+D) Google Play
+ANSWER: D
+What is a purpose of the boot manager program?
+A) It checks the validity of hardware and software on the device after a factory reset.
+B) It allows the user to select the OS to use to boot the device.
+C) It allows the user to determine which apps are automatically opened during the boot process.
+D) It automates the POST and checks the disk for bad sectors during a boot.
+E) It manages antivirus signature files, encryption keys, and certificates when a device boots.
+ANSWER: B
+What is the main function of a hypervisor?
+A) It is software used to coordinate and prepare data for analysis.
+B) It is used by ISPs to monitor cloud computing resources.
+C) It is a device that synchronizes a group of sensors.
+D) It is a device that filters and checks security credentials.
+E) It is used to create and manage multiple VM instances on a host machine.
+ANSWER: E
+What is the most commonly used method to close an application that appears to be frozen on an OS X-based computer?
+A) Use Force Quit
+B) Access the Status menu
+C) Use Task Manager
+D) Access the Notification Center
+ANSWER: A
+What is the purpose of a digitizer in a mobile device?
+A) To convert AC to DC
+B) To convert analog video signals to digital ones
+C) To convert user touch actions to digital input signals
+D) To convert digital music to analog for headphone delivery
+ANSWER: C
+What is the purpose of the Additional Drivers button in the Sharing tab of the Printer Properties?
+A) To add additional drivers for other printers connected to the computer
+B) To add additional drivers for duplex printing
+C) To add additional drivers for other printers in the network
+D) To add additional drivers for other operating systems
+ANSWER: D
+What is the purpose of Windows 10 ReadyBoost?
+A) It enables Windows to treat an external flash device as a hard drive cache.
+B) It enables the quadruple channels on a 64-bit processor.
+C) It enables the UEFI BIOS to boot faster.
+D) It speeds up the Windows 10 start time.
+ANSWER: A
+What is the result of doing a factory reset on a mobile device?
+A) A complete backup is created and malware is removed.
+B) The OS is updated with the latest patches.
+C) All user data and settings are deleted.
+D) The OS is deleted and data is transferred to the cloud.
+ANSWER: C
+What mechanism is used in a laser printer to permanently fuse the toner to the paper?
+A) Heat
+B) Electrical charge
+C) Pressure
+D) Light
+ANSWER: A
+What method can be used to connect to a printer wirelessly?
+A) WiMax
+B) Satellite
+C) IEEE 802.11 standards
+D) Microwave
+ANSWER: C
+What method is typically used on a mobile device to provide internet connectivity?
+A) Cellular
+B) Z-Wave
+C) GPS
+D) Zigbee
+ANSWER: A
+What represents apps in the Windows Phone interface?
+A) Widgets
+B) Buttons
+C) Tiles
+D) Icons
+ANSWER: C
+What term is used to describe a logical drive that can be formatted to store data?
+A) Volume
+B) Partition
+C) Cluster
+D) Track
+E) Sector
+ANSWER: B
+What tool or command is used in macOS to navigate the file system?
+A) mstsc
+B) Finder
+C) Task Manager
+D) File Explorer
+ANSWER: B
+What type of backlight is used in an LED display?
+A) LED
+B) LCD
+C) Light-generating pixels
+D) CCFL
+ANSWER: A
+What type of connection would be used to connect a printer directly to the network?
+A) Ethernet
+B) USB
+C) FireWire
+D) Serial
+ANSWER: A
+When a user is working on a system that uses a network file system, there is no difference between accessing a file stored locally or on another computer on the network.
+A) True
+B) False
+ANSWER: A
+When the device roams out of the range of any Wi-Fi networks, it can connect to the cellular data network if this feature is enabled. To which OS does this relate?
+A) iOS
+B) Android
+C) Both
+ANSWER: C
+When would the PXE option be used when repairing a PC?
+A) The display cannot be seen clearly.
+B) There is no response from the mouse or keyboard.
+C) A newly installed application caused the system to perform erratically.
+D) The computer needs a replacement operating system.
+ANSWER: D
+Where are 32-bit program files located in a 64-bit version of Windows 10 Pro?
+A) C:\Windows\System32
+B) C:\Users
+C) C:\Program Files
+D) C:\Program Files (x86)
+ANSWER: D
+Which action supports an effective printer preventive maintenance program?
+A) Replace laser printer toner at set predetermined time intervals.
+B) Clean inkjet print heads when they stop working.
+C) Disconnect the printer from the power source when it is not in use.
+D) Reset the printer page counters if available.
+ANSWER: D
+Which cloud computing service would be best for an organization that does not have the technical knowledge to host and maintain applications at their local site?
+A) IaaS
+B) SaaS
+C) ITaaS
+D) PaaS
+ANSWER: B
+Which cloud model provides services for a specific organization or entity?
+A) Community cloud
+B) Private cloud
+C) Public cloud
+D) Hybrid cloud
+ANSWER: B
+Which cloud-based storage service does Microsoft provide for backups?
+A) Dropbox
+B) Google Sync
+C) OneDrive
+D) iCloud
+ANSWER: C
+Which command line utility was developed by Microsoft to allow users to transfer files and settings to a new edition of Windows OS during an upgrade to Windows 10?
+A) Windows Upgrade Assistant
+B) Windows Easy Transfer
+C) User State Migration Tool
+D) PCmover Express
+ANSWER: C
+Which device can scan a document and attach the scan to an email?
+A) Laser printer
+B) Thermal printer
+C) Networked MFD
+D) Automatic document feeder
+ANSWER: C
+Which document function can a networked MFD provide that is unavailable on a standalone document copier or printer?
+A) Scan to local memory
+B) Scan to paper
+C) Scan to multiple paper copies
+D) Scan to email
+ANSWER: D
+Which factor affects the speed of an inkjet printer?
+A) The cost of the inkjet cartridges
+B) The quality of the paper
+C) The size of printer power supply
+D) The desired quality of the image
+ANSWER: D
+Which feature is included with both macOS and Apple iOS to establish a Wi-Fi direct connection between devices to simplify file transfer?
+A) Nearby Sharing
+B) Workgroup
+C) AirDrop
+D) Homegroup
+ANSWER: C
+Which file sharing mechanism is included with Microsoft Windows 10 to provide simple file sharing via Wi-Fi and Bluetooth?
+A) Nearby Sharing
+B) AirDrop
+C) Homegroup
+D) NFC
+E) Workgroup
+ANSWER: A
+Which file system is used to access files over a network?
+A) NFS
+B) CDFS
+C) FAT
+D) NTFS
+ANSWER: A
+Which is a characteristic of a Type 1 hypervisor?
+A) Installed on an existing operating system
+B) Does not require management console software
+C) Best suited for consumers and not for an enterprise environment
+D) Installed directly on a server
+ANSWER: D
+Which key, when pressed during the boot process, will allow the user to choose to start Windows in safe mode?
+A) Esc
+B) Windows
+C) F8
+D) F1
+ANSWER: C
+Which laptop component is commonly found in the laptop lid?
+A) Motherboard
+B) Power connector
+C) Wi-Fi antenna
+D) SODIMM
+ANSWER: C
+Which laptop component would be considered an FRU?
+A) Battery
+B) Display
+C) SODIMM
+D) External card reader
+ANSWER: B
+Which Linux file system introduced journaling to minimize file system corruption after power loss?
+A) ext2
+B) NFS
+C) CDFS
+D) ext3
+ANSWER: D
+Which protocol can be used to transfer messages from an email server to an email client?
+A) SMTP
+B) SNMP
+C) POP3
+D) HTTP
+ANSWER: C
+Which statement accurately describes the GUID partition table?
+A) It cannot be used in a multiboot environment.
+B) It is not supported by Windows 10 Home edition.
+C) It is commonly used in computers with UEFI firmware.
+D) It is 512 bytes long and contains the boot loader.
+ANSWER: C
+Which statement describes a printer driver?
+A) It is software that converts a document into the format that a printer can understand.
+B) It is cache inside a printer that stores documents to be printed in a queue.
+C) It is the interface in Windows that identifies a unique printer attached to the workstation.
+D) It is the configuration code that is sent to a printer to identify the operating system of the workstation.
+ANSWER: A
+Which statement describes dynamic disks in a PC that is running Windows 10 Pro?
+A) A partition created on a dynamic disk can be shrunk without deleting the partition first.
+B) More space can be added to a partition by extending it into adjacent, unallocated space, as long as it is contiguous.
+C) Free space can only be added from the same disk to extend the volume.
+D) They have the ability to create volumes that span across more than one disk.
+ANSWER: D
+Which statement describes the iOS app icons on a mobile device screen?
+A) Each icon is a shortcut of the app.
+B) Each icon represents the actual app.
+C) Each icon links to multiple instances of the actual app.
+D) Each icon represents an instance of the actual app.
+ANSWER: B
+Which statement is true regarding libraries in Windows 10?
+A) Libraries allow Windows 10 to index files faster.
+B) Libraries allow Windows 10 to support file names longer than 20 characters.
+C) Libraries allow Windows 10 to link multiple different directories.
+D) Libraries allow Windows 10 to enforce the EFS file system.
+ANSWER: C
+Which type of hypervisor is implemented when a user with a laptop running macOS installs a Windows virtual OS instance?
+A) Type 2
+B) Bare metal
+C) Type 1
+D) Virtual machine
+ANSWER: A
+Which type of hypervisor would most likely be used in a data center?
+A) Type 1
+B) Hadoop
+C) Nexus
+D) Type 2
+ANSWER: A
+    `;
+
+    function parseQuestions(text) {
+        let lines = text.split('\n').map(line => line.trim()).filter(line => line.length > 0);
+        let questionsList = [];
+        let currentQuestion = { question: "", options: [] };
+        const answerMap = { 'A': 0, 'B': 1, 'C': 2, 'D': 3, 'E': 4 };
+
+        for (let line of lines) {
+            line = line.replace(/\\s*/, '');
+
+            if (line.startsWith('ANSWER:')) {
+                const ansLetter = line.split(':')[1].trim();
+                currentQuestion.correct = answerMap[ansLetter];
+                questionsList.push(currentQuestion);
+                currentQuestion = { question: "", options: [] }; 
+            } else if (/^[A-E]\)/.test(line)) {
+                currentQuestion.options.push(line.replace(/^[A-E]\)\s*/, ''));
+            } else {
+                currentQuestion.question += (currentQuestion.question === "") ? line : " " + line;
+            }
+        }
+        return questionsList;
+    }
+
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    let quizData = [];
+    let currentQuiz = 0;
+    
+    let correctScore = 0;
+    let wrongScore = 0; 
+    let answered = false;
+
+    const screens = {
+        start: document.getElementById('start-screen'),
+        quiz: document.getElementById('quiz-screen'),
+        result: document.getElementById('result-screen')
+    };
+    
+    const elements = {
+        questionText: document.getElementById('question-text'),
+        optionsList: document.getElementById('options-list'),
+        submitBtn: document.getElementById('submit-btn'),
+        counter: document.getElementById('question-counter'),
+        correctCountDisplay: document.getElementById('correct-count'), 
+        wrongCountDisplay: document.getElementById('wrong-count'),     
+        progressFill: document.getElementById('progress-fill'),
+        finalScore: document.getElementById('final-score'),
+        resultMsg: document.getElementById('result-message')
+    };
+
+    document.getElementById('start-btn').addEventListener('click', () => {
+        quizData = parseQuestions(rawText);
+        if(quizData.length === 0) return;
+
+        quizData = shuffleArray(quizData);
+        switchScreen('quiz');
+        loadQuiz();
+    });
+
+    function switchScreen(screenName) {
+        Object.values(screens).forEach(screen => screen.classList.remove('active'));
+        screens[screenName].classList.add('active');
+    }
+
+    function loadQuiz() {
+        answered = false;
+        elements.submitBtn.innerText = "Ответить";
+        elements.submitBtn.disabled = true; 
+        
+        const currentData = quizData[currentQuiz];
+        elements.questionText.innerText = currentData.question;
+        elements.optionsList.innerHTML = '';
+
+        elements.counter.innerText = `Вопрос ${currentQuiz + 1} из ${quizData.length}`;
+        elements.progressFill.style.width = `${((currentQuiz) / quizData.length) * 100}%`;
+
+        elements.correctCountDisplay.innerText = `✔ ${correctScore}`;
+        elements.wrongCountDisplay.innerText = `✖ ${wrongScore}`;
+
+        currentData.options.forEach((option, index) => {
+            const li = document.createElement('li');
+            li.innerText = option;
+            li.dataset.index = index;
+            li.addEventListener('click', selectOption);
+            elements.optionsList.appendChild(li);
+        });
+    }
+
+    function selectOption(e) {
+        if (answered) return; 
+
+        const allOptions = elements.optionsList.querySelectorAll('li');
+        allOptions.forEach(opt => opt.classList.remove('selected'));
+        
+        e.target.classList.add('selected');
+        elements.optionsList.dataset.selected = e.target.dataset.index;
+        elements.submitBtn.disabled = false; 
+    }
+
+    elements.submitBtn.addEventListener('click', () => {
+        const allOptions = elements.optionsList.querySelectorAll('li');
+
+        if (!answered) {
+            const selectedIndex = parseInt(elements.optionsList.dataset.selected);
+            const correctIndex = quizData[currentQuiz].correct;
+
+            if (selectedIndex === correctIndex) {
+                correctScore++; 
+                allOptions[selectedIndex].classList.add('correct');
+            } else {
+                wrongScore++; 
+                allOptions[selectedIndex].classList.add('wrong');
+                allOptions[correctIndex].classList.add('correct'); 
+            }
+
+            elements.correctCountDisplay.innerText = `✔ ${correctScore}`;
+            elements.wrongCountDisplay.innerText = `✖ ${wrongScore}`;
+
+            answered = true;
+            elements.submitBtn.innerText = "Следующий вопрос";
+            allOptions.forEach(opt => opt.classList.add('disabled'));
+            
+            elements.progressFill.style.width = `${((currentQuiz + 1) / quizData.length) * 100}%`;
+            
+        } else {
+            currentQuiz++;
+            if (currentQuiz < quizData.length) {
+                loadQuiz();
+            } else {
+                showResults();
+            }
+        }
+    });
+
+    function showResults() {
+        switchScreen('result');
+        elements.finalScore.innerText = `${correctScore} / ${quizData.length}`;
+        
+        const percentage = (correctScore / quizData.length) * 100;
+        let message = "Хорошая попытка!";
+        if(percentage >= 90) message = "Потрясающий результат! Вы эксперт.";
+        else if (percentage >= 70) message = "Отличная работа! Тест сдан.";
+        else if (percentage < 50) message = "Нужно еще немного практики.";
+        
+        elements.resultMsg.innerText = message;
+    }
+</script>
+
+</body>
+</html>
